@@ -8,6 +8,9 @@ const STATUS_MESSAGES = {
   422: "Some of the details are not valid.",
   429: "Too many requests. Please wait a moment and try again.",
   500: "The server ran into a problem. Please try again.",
+  502: "The server is waking up. Wait about a minute and try again.",
+  503: "The server is waking up. Wait about a minute and try again.",
+  504: "The server is taking too long to respond. Please try again in a moment.",
 };
 
 // Turns any axios error into a message a person can act on
