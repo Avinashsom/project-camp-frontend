@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://project-camp-i238.onrender.com/api/:path*" },
+    { "source": "/images/:path*", "destination": "https://project-camp-i238.onrender.com/images/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
