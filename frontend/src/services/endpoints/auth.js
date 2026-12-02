@@ -5,7 +5,7 @@ import { api, unwrap } from "@/services/api/client";
 const pickUser = (data) => data?.user ?? data?.createduser ?? data?.createdUser ?? null;
 
 export const getCurrentUser = async () => {
-  const data = unwrap(await api.get("/auth/current-user"));
+  const data = unwrap(await api.post("/auth/current-user"));
   return pickUser(data) ?? data;
 };
 
