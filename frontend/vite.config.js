@@ -13,13 +13,13 @@ export default defineConfig(({ mode }) => {
     target,
     changeOrigin: true,
     configure: (proxyServer) => {
-      // Dev only: the backend marks cookies "Secure", which browsers refuse
-      // over plain http. Strip the flag while proxying so login works locally.
+      // Dev only: the proxy makes API requests same-origin, so local cookies
+      // must not require HTTPS or cross-site delivery.
       proxyServer.on("proxyRes", (proxyRes) => {
         const cookies = proxyRes.headers["set-cookie"];
         if (cookies) {
           proxyRes.headers["set-cookie"] = cookies.map((c) =>
-            c.replace(/;\s*secure/i, ""),
+            c.replace(/;\s*secure\b/i, "").replace(/;\s*samesite=none\b/i, "; SameSite=Lax"),
           );
         }
       });
