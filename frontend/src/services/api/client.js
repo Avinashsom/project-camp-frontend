@@ -26,6 +26,7 @@ const NO_REFRESH = [
   "/auth/forgot-password",
   "/auth/reset-password",
   "/auth/verify-email",
+  "/auth/resend-email-verification",
 ];
 
 // If several requests fail at once, only one refresh call is made
@@ -46,6 +47,8 @@ api.interceptors.response.use(
     const url = original?.url || "";
     const skip = !original || original._retry || NO_REFRESH.some((p) => url.includes(p));
 
+    // Only 401 triggers a refresh. A 403 (for example "email not verified")
+    // passes straight through to the caller.
     if (error.response?.status !== 401 || skip) {
       return Promise.reject(error);
     }
