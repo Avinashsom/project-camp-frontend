@@ -24,14 +24,12 @@ export default function AppRoutes() {
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            {/* OTP verification: the email comes from ?email=... (no token in the URL anymore).
+                Unverified users cannot log in, so this is a guest-only page. */}
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password/:resetToken" element={<ResetPasswordPage />} />
           </Route>
-        </Route>
-
-        {/* The email link opens here whether or not the person is logged in */}
-        <Route element={<AuthLayout />}>
-          <Route path="/verify-email/:verificationToken" element={<VerifyEmailPage />} />
         </Route>
 
         <Route element={<ProtectedRoute />}>
