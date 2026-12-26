@@ -6,6 +6,12 @@ import { Input, PasswordInput } from "@/components/ui/Field";
 import { useRegister } from "@/hooks/useAuth";
 import { registerSchema } from "@/validations/auth";
 import { applyServerErrors } from "@/utils/errors";
+// Adjust this path if your auth service file lives elsewhere
+import { isEmailNotVerifiedError } from "@/services/endpoints/auth";
+
+// sent=1 tells the verify page that a code was just emailed (starts the resend countdown)
+const verifyEmailPath = (email, sent = false) =>
+  `/verify-email?email=${encodeURIComponent(email)}${sent ? "&sent=1" : ""}`;
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -24,8 +30,16 @@ export default function RegisterPage() {
     registerUser.mutate(
       { ...values, fullName: values.fullName || undefined },
       {
-        onSuccess: () => navigate("/login", { replace: true }),
-        onError: (error) => applyServerErrors(error, setError),
+        // The account exists but is not verified yet: continue with the emailed code
+        onSuccess: () => navigate(verifyEmailPath(values.email, true), { replace: true }),
+        onError: (error) => {
+          // Email already registered but never verified: let them finish verifying
+          if (isEmailNotVerifiedError(error)) {
+            navigate(verifyEmailPath(values.email), { replace: true });
+            return;
+          }
+          applyServerErrors(error, setError);
+        },
       },
     );
   };
@@ -33,11 +47,17 @@ export default function RegisterPage() {
   return (
     <>
       <h1 className="text-3xl font-semibold">Create your account</h1>
-      <p className="mt-2 text-ink-500">It takes a minute. We will email you a link to verify your address.</p>
+      <p className="mt-2 text-ink-500">It takes a minute. We will email you a 6-digit code to verify your address.</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-4" noValidate>
         <Input label="Full name (optional)" autoComplete="name" error={errors.fullName?.message} {...register("fullName")} />
-        <Input label="Username" autoComplete="username" error={errors.username?.message} {...register("username")} />
+        <Input
+          label="Username"
+          autoComplete="username"
+          hint="Letters, numbers and underscores. Saved in lowercase."
+          error={errors.username?.message}
+          {...register("username")}
+        />
         <Input label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register("email")} />
         <PasswordInput
           label="Password"
