@@ -11,12 +11,15 @@ export const loginSchema = z.object({
 export const registerSchema = z
   .object({
     fullName: z.string().trim().max(80, "Name must be 80 characters or fewer").optional(),
+    // The backend only accepts lowercase usernames, so convert before validating.
+    // With zodResolver the submitted value is the converted (lowercase) one.
     username: z
       .string()
       .trim()
+      .toLowerCase()
       .min(3, "Username must be at least 3 characters")
       .max(30, "Username must be 30 characters or fewer")
-      .regex(/^[a-zA-Z0-9_]+$/, "Use only letters, numbers and underscores"),
+      .regex(/^[a-z0-9_]+$/, "Use only letters, numbers and underscores"),
     email,
     password: newPassword,
     confirmPassword: z.string().min(1, "Confirm your password"),
