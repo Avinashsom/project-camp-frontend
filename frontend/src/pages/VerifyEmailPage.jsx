@@ -1,58 +1,133 @@
-import { useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
-import { CheckCircle2, XCircle } from "lucide-react";
-import { Spinner } from "@/components/ui/Feedback";
-import { useVerifyEmail } from "@/hooks/useAuth";
-import { useAuthStore } from "@/store/authStore";
-import { getErrorMessage } from "@/utils/errors";
+import { useEffect, useState } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { useResendVerification, useVerifyEmail } from "@/hooks/useAuth";
+
+const RESEND_COOLDOWN_SECONDS = 60;
+
+const getErrorMessage = (err, fallback) =>
+  err?.response?.data?.message || fallback;
 
 export default function VerifyEmailPage() {
-  const { verificationToken } = useParams();
-  const { isLoading, isSuccess, error } = useVerifyEmail(verificationToken);
-  const status = useAuthStore((s) => s.status);
-  const refreshUser = useAuthStore((s) => s.refreshUser);
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const email = searchParams.get("email");
+  // Register adds &sent=1 because a code was just emailed. When the person arrives
+  // from the login page no code was sent, so resend must be available immediately.
+  const justSent = searchParams.get("sent") === "1";
 
-  // If the person is logged in, update their profile so the warning banner goes away
+  const verify = useVerifyEmail();
+  const resend = useResendVerification();
+
+  const [otp, setOtp] = useState("");
+  const [error, setError] = useState("");
+  const [cooldown, setCooldown] = useState(justSent ? RESEND_COOLDOWN_SECONDS : 0);
+
+  // Resend countdown
   useEffect(() => {
-    if (isSuccess && status === "authenticated") refreshUser();
-  }, [isSuccess, status, refreshUser]);
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
-  const continueTo = status === "authenticated" ? "/projects" : "/login";
-  const continueLabel = status === "authenticated" ? "Go to your projects" : "Log in";
+  // No email in the URL: nothing to verify, send them back to register
+  if (!email) return <Navigate to="/register" replace />;
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-col items-start gap-3" role="status">
-        <Spinner className="h-7 w-7" />
-        <p className="text-ink-600">Verifying your email address...</p>
-      </div>
+  const handleChange = (e) => {
+    // digits only, max 6
+    setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+    setError("");
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (otp.length !== 6) {
+      setError("Enter the 6-digit code from your email");
+      return;
+    }
+    setError("");
+    verify.mutate(
+      { email, otp },
+      {
+        onSuccess: () => navigate("/login", { replace: true }),
+        onError: (err) => setError(getErrorMessage(err, "Verification failed. Please try again.")),
+      },
     );
-  }
+  };
 
-  if (isSuccess) {
-    return (
-      <div>
-        <CheckCircle2 className="mb-4 h-10 w-10 text-spruce-600" aria-hidden="true" />
-        <h1 className="text-3xl font-semibold">Email verified</h1>
-        <p className="mt-2 text-ink-600">Thanks. Your email address is confirmed.</p>
-        <Link to={continueTo} className="mt-6 inline-block text-sm font-semibold text-spruce-700 hover:underline">
-          {continueLabel}
-        </Link>
-      </div>
+  const handleResend = () => {
+    setError("");
+    resend.mutate(
+      { email },
+      {
+        onSuccess: () => {
+          setOtp("");
+          setCooldown(RESEND_COOLDOWN_SECONDS);
+        },
+        onError: (err) => setError(getErrorMessage(err, "Could not resend the code. Try again later.")),
+      },
     );
-  }
+  };
 
   return (
-    <div>
-      <XCircle className="mb-4 h-10 w-10 text-red-500" aria-hidden="true" />
-      <h1 className="text-3xl font-semibold">We could not verify your email</h1>
-      <p className="mt-2 text-ink-600">{getErrorMessage(error)}</p>
-      <p className="mt-2 text-sm text-ink-500">
-        Log in and use "Send verification email" at the top of the page to get a fresh link.
+    <div className="w-full">
+      <h1 className="text-2xl font-semibold text-slate-900">Verify your email</h1>
+      <p className="mt-2 text-sm text-slate-600">
+        Enter the 6-digit code we emailed to <span className="font-medium">{email}</span> to
+        activate your account. The code expires in 10 minutes.
       </p>
-      <Link to={continueTo} className="mt-6 inline-block text-sm font-semibold text-spruce-700 hover:underline">
-        {continueLabel}
-      </Link>
+
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+        <div>
+          <label htmlFor="otp" className="block text-sm font-medium text-slate-700">
+            Verification code
+          </label>
+          <input
+            id="otp"
+            name="otp"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
+            maxLength={6}
+            value={otp}
+            onChange={handleChange}
+            placeholder="123456"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-center text-xl tracking-[0.5em] focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+          />
+        </div>
+
+        {error && (
+          <p role="alert" className="text-sm text-red-600">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={verify.isPending || otp.length !== 6}
+          className="w-full rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {verify.isPending ? "Verifying..." : "Verify email"}
+        </button>
+      </form>
+
+      <div className="mt-6 flex items-center justify-between text-sm">
+        <button
+          type="button"
+          onClick={handleResend}
+          disabled={cooldown > 0 || resend.isPending}
+          className="font-medium text-indigo-600 hover:underline disabled:cursor-not-allowed disabled:text-slate-400 disabled:no-underline"
+        >
+          {resend.isPending
+            ? "Sending..."
+            : cooldown > 0
+              ? `Resend code in ${cooldown}s`
+              : "Resend code"}
+        </button>
+        <Link to="/login" className="text-slate-600 hover:underline">
+          Back to login
+        </Link>
+      </div>
     </div>
   );
 }
