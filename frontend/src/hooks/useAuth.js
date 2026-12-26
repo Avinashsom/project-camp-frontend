@@ -15,9 +15,10 @@ export function useLogin() {
 }
 
 export function useRegister() {
+  // Registering does not log the person in: they must verify their email first
   return useMutation({
     mutationFn: authApi.register,
-    meta: { successMessage: "Account created. Check your email to verify your address." },
+    meta: { successMessage: "Account created. We sent a 6-digit code to your email." },
   });
 }
 
@@ -41,10 +42,11 @@ export function useChangePassword() {
   });
 }
 
+// Public endpoint: takes { email }
 export function useResendVerification() {
   return useMutation({
     mutationFn: authApi.resendVerification,
-    meta: { successMessage: "Verification email sent. Check your inbox." },
+    meta: { successMessage: "A new code has been sent to your email." },
   });
 }
 
@@ -59,13 +61,11 @@ export function useResetPassword() {
   });
 }
 
-export function useVerifyEmail(token) {
-  return useQuery({
-    queryKey: ["verify-email", token],
-    queryFn: () => authApi.verifyEmail(token),
-    enabled: !!token,
-    retry: false,
-    staleTime: Infinity,
+// Was a query using the URL token. Now a mutation: call .mutate({ email, otp })
+export function useVerifyEmail() {
+  return useMutation({
+    mutationFn: authApi.verifyEmail,
+    meta: { successMessage: "Email verified. You can now log in." },
   });
 }
 
