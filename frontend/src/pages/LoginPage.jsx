@@ -6,6 +6,7 @@ import { Input, PasswordInput } from "@/components/ui/Field";
 import { useLogin } from "@/hooks/useAuth";
 import { loginSchema } from "@/validations/auth";
 import { applyServerErrors } from "@/utils/errors";
+import { isEmailNotVerifiedError } from "@/services/endpoints/auth";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -21,7 +22,13 @@ export default function LoginPage() {
   const onSubmit = (values) => {
     login.mutate(values, {
       onSuccess: () => navigate(location.state?.from?.pathname || "/projects", { replace: true }),
-      onError: (error) => applyServerErrors(error, setError),
+      onError: (error) => {
+        if (isEmailNotVerifiedError(error)) {
+          navigate(`/verify-email?email=${encodeURIComponent(values.email)}`, { replace: true });
+          return;
+        }
+        applyServerErrors(error, setError);
+      },
     });
   };
 
