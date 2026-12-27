@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useResendVerification, useVerifyEmail } from "@/hooks/useAuth";
+import { getErrorMessage } from "@/utils/errors";
 
 const RESEND_COOLDOWN_SECONDS = 60;
-
-const getErrorMessage = (err, fallback) =>
-  err?.response?.data?.message || fallback;
 
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
