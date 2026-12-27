@@ -31,14 +31,12 @@ export function getErrorMessage(error, fallback = "Something went wrong. Please 
   const status = error.response?.status;
   if (status && STATUS_MESSAGES[status]) return STATUS_MESSAGES[status];
   if (status && status >= 500) return STATUS_MESSAGES[500];
-  return error.message || fallback;
+  return fallback;
 }
 
 function getResponseMessage(data) {
-  if (typeof data === "string" && data.trim()) return data.trim();
   if (!data || typeof data !== "object") return "";
   if (typeof data.message === "string" && data.message.trim()) return data.message.trim();
-  if (typeof data.error === "string" && data.error.trim()) return data.error.trim();
 
   if (Array.isArray(data.errors)) {
     for (const item of data.errors) {
@@ -49,6 +47,10 @@ function getResponseMessage(data) {
         if (typeof item.code === "string" && ERROR_CODE_MESSAGES[item.code]) {
           return ERROR_CODE_MESSAGES[item.code];
         }
+        const fieldMessage = Object.entries(item).find(
+          ([name, value]) => name !== "code" && typeof value === "string" && value.trim(),
+        )?.[1];
+        if (fieldMessage) return fieldMessage;
       }
     }
   }
