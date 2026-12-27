@@ -13,6 +13,10 @@ const STATUS_MESSAGES = {
   504: "The server is taking too long to respond. Please try again in a moment.",
 };
 
+const ERROR_CODE_MESSAGES = {
+  EMAIL_NOT_VERIFIED: "Your email is not verified yet. Check your inbox for the verification code.",
+};
+
 // Turns any axios error into a message a person can act on
 export function getErrorMessage(error, fallback = "Something went wrong. Please try again.") {
   if (!error) return fallback;
@@ -22,13 +26,34 @@ export function getErrorMessage(error, fallback = "Something went wrong. Please 
   if (error.code === "ECONNABORTED") return "The request timed out. Please try again.";
 
   const data = error.response?.data;
-  if (data && typeof data === "object" && typeof data.message === "string" && data.message) {
-    return data.message;
-  }
+  const message = getResponseMessage(data);
+  if (message) return message;
   const status = error.response?.status;
   if (status && STATUS_MESSAGES[status]) return STATUS_MESSAGES[status];
   if (status && status >= 500) return STATUS_MESSAGES[500];
   return error.message || fallback;
+}
+
+function getResponseMessage(data) {
+  if (typeof data === "string" && data.trim()) return data.trim();
+  if (!data || typeof data !== "object") return "";
+  if (typeof data.message === "string" && data.message.trim()) return data.message.trim();
+  if (typeof data.error === "string" && data.error.trim()) return data.error.trim();
+
+  if (Array.isArray(data.errors)) {
+    for (const item of data.errors) {
+      if (typeof item === "string" && item.trim()) return item.trim();
+      if (item && typeof item === "object") {
+        const message = item.message || item.msg;
+        if (typeof message === "string" && message.trim()) return message.trim();
+        if (typeof item.code === "string" && ERROR_CODE_MESSAGES[item.code]) {
+          return ERROR_CODE_MESSAGES[item.code];
+        }
+      }
+    }
+  }
+
+  return "";
 }
 
 // Backend validation errors arrive as an array. This reads the common shapes:
