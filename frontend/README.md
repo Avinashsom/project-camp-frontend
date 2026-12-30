@@ -44,8 +44,8 @@ For production on different domains, set the full URLs (see `.env.example`). The
 - The backend keeps the access and refresh tokens in httpOnly cookies. The frontend never reads or stores tokens, and sends requests with `withCredentials`.
 - On start, `GET /auth/current-user` decides whether the person is logged in.
 - When a request returns 401, the client calls `POST /auth/refresh-token` once (parallel failures share that one call) and retries the original request. If the refresh fails, local state is cleared and the person is sent to the login page with a "session expired" message.
-- Verification and reset emails must link to the frontend:
-  `http://localhost:5173/verify-email/<token>` and `http://localhost:5173/reset-password/<token>`.
+- Email verification uses a six-digit code entered at `/verify-email?email=<email>`.
+  Password reset links use `http://localhost:5173/reset-password/<token>`.
 
 ## Roles in the interface
 
@@ -65,7 +65,7 @@ The role comes from the project the person is viewing. The backend enforces ever
 | --- | --- |
 | Register, log in, log out | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout` |
 | Session | `GET /auth/current-user`, `POST /auth/refresh-token` |
-| Email verification | `GET /auth/verify-email/:token`, `POST /auth/resend-email-verification` |
+| Email verification | `POST /auth/verify-email` (`{ email, otp }`), `POST /auth/resend-email-verification` (`{ email }`) |
 | Forgot and reset password | `POST /auth/forgot-password`, `POST /auth/reset-password/:token` |
 | Change password | `POST /auth/change-password` |
 | Projects | `GET/POST /projects`, `GET/PUT/DELETE /projects/:id` |
