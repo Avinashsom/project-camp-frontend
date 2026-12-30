@@ -12,7 +12,7 @@ const hasErrorCode = (err, code) =>
 
 // Use this in the catch of login/register to decide whether to go to /verify-email.
 export const isEmailNotVerifiedError = (err) =>
-  err?.response?.status === 403 || hasErrorCode(err, "EMAIL_NOT_VERIFIED");
+  hasErrorCode(err, "EMAIL_NOT_VERIFIED");
 
 // Backend route is GET (changed from POST)
 export const getCurrentUser = async () => {
